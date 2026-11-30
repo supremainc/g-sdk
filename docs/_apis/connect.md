@@ -384,6 +384,8 @@ For more secure communication, you can enable SSL on devices. If enabled, all co
 For SSL/TLS, you have to manage the certificates properly. The device will use the root certificate to validate the certificate of the gateway. So, if you have more than one device gateways, they should share the root certificate to connect to a SSL-enabled device. 
 {: .notice--warning}
 
+The root certificate the device receives is the __ca_cert__ file of the gateway's __cert__ directory (`ca.crt` by default). [+ 1.10.0] The gateway sends the certificate blocks of that file only: the device uses the root certificate to verify the gateway and needs nothing else, so any other PEM block in the file, such as a private key, is not sent and a warning is logged when the gateway starts. Keep the CA private key in its own file (`ca_key.pem` by default). If the file holds no certificate, [EnableSSL](#enablessl) and [EnableSSLMulti](#enablesslmulti) fail with the gRPC status __FAILED_PRECONDITION__ instead of sending an empty root certificate.
+
 ### EnableSSL
 
 Enable SSL on a device. After this, you have to set the __useSSL__ to true when using [Connect](#connect) or [AddAsyncConnection](#addasyncconnection).
