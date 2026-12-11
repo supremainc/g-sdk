@@ -62,6 +62,8 @@ If you want to connect to the gateway at the same machine with __localhost__, yo
 
 You can use the certificates you already have for the device gateway. You have to change the __cert__ section of [the configuration file]({{'/gateway/config/' | relative_url}}) accordingly.
 
+[+ 1.10.0] The server certificate needs an RSA key of 2048 bits or more (or an ECDSA key) and a signature that uses neither SHA-1 nor MD5. With a certificate that does not meet this rule the gateway does not start. See [Server certificate]({{'/gateway/fips/' | relative_url}}#server-certificate).
+
 ## Modify the configuration file as needed
 
 You can specify several options using [the configuration file]({{'/gateway/config/' | relative_url}}).  
@@ -72,6 +74,9 @@ You can specify several options using [the configuration file]({{'/gateway/confi
 device-gateway
 ```
 
+[+ 1.10.0] The device gateway starts in [FIPS 140-3 mode]({{'/gateway/fips/' | relative_url}}), except the 32-bit Windows executable. To run it in the normal mode, set the environment variable __GODEBUG__ to __fips140=off__ before starting it. Check [Device compatibility]({{'/gateway/fips/' | relative_url}}#device-compatibility) before upgrading an installation that uses SSL connections.
+{: .notice--warning}
+
 
 ### Command line options
 
@@ -81,5 +86,5 @@ device-gateway
 | -l     | specify the log level (1: error only, 5: most verbose, 3: default ) |
 | -c     | create the self-signed certificates for SSL communication | 
 | -cs    | create the server certificate using the existing root CA | 
-| -v     | show the version of the gateway |
+| -v     | show the version of the gateway and [+ 1.10.0] its [FIPS 140-3 mode]({{'/gateway/fips/' | relative_url}}#checking-the-mode) |
 | -h     | show the command line options | 

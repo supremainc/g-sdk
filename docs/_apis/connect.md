@@ -386,6 +386,8 @@ For SSL/TLS, you have to manage the certificates properly. The device will use t
 
 The root certificate the device receives is the __ca_cert__ file of the gateway's __cert__ directory (`ca.crt` by default). [+ 1.10.0] The gateway sends the certificate blocks of that file only: the device uses the root certificate to verify the gateway and needs nothing else, so any other PEM block in the file, such as a private key, is not sent and a warning is logged when the gateway starts. Keep the CA private key in its own file (`ca_key.pem` by default). If the file holds no certificate, [EnableSSL](#enablessl) and [EnableSSLMulti](#enablesslmulti) fail with the gRPC status __FAILED_PRECONDITION__ instead of sending an empty root certificate.
 
+[+ 1.10.0] The device gateway starts in [FIPS 140-3 mode]({{'/gateway/fips/' | relative_url}}), which asks more of a TLS session than the normal mode: a device whose firmware uses an old TLS library cannot connect over SSL to a gateway in this mode. Check [Device compatibility]({{'/gateway/fips/' | relative_url}}#device-compatibility) before enabling SSL on a device. For every SSL connection the log of the device gateway has a `TLS session` line with the negotiated TLS version, cipher suite and key exchange group; a device that is refused is logged with its address and the reason.
+
 ### EnableSSL
 
 Enable SSL on a device. After this, you have to set the __useSSL__ to true when using [Connect](#connect) or [AddAsyncConnection](#addasyncconnection).

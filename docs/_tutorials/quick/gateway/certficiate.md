@@ -16,7 +16,7 @@ ca_key
 : The private key of the root CA in PEM format. It will be created with __ca_cert__. 
 
 server_cert
-: The server certificate of the device gateway in PEM format. You can create it using __-c__ or __-cs__ command line option. Your application will authenticate this certificate with the __ca_cert__.
+: The server certificate of the device gateway in PEM format. You can create it using __-c__ or __-cs__ command line option. Your application will authenticate this certificate with the __ca_cert__. [+ 1.10.0] An imported certificate has to meet [the server certificate rule]({{'/gateway/fips/' | relative_url}}#server-certificate).
 
 server_key
 : The private key of the server certificate in PEM format. It will be created with __server_cert__.
@@ -26,7 +26,7 @@ server_key
 The master gateway adopts mutual authentication for more secure communication. So, if you want the device gateway to connect to a master gateway, you need the following certificates, too.
 
 master_ca_cert
-: The root CA of the master gateway in PEM format. It will be used to authenticate the master gateway. See [server certificate]({{'/master/install/' | relative_url}}#server-certificate) for creating this certificate.
+: The root CA of the master gateway in PEM format. It will be used to authenticate the master gateway. See [server certificate]({{'/master/install/' | relative_url}}#server-certificate) for creating this certificate. [+ 1.10.0] In FIPS 140-3 mode its key has to meet the rule of [Certificates verified by the gateway]({{'/gateway/fips/' | relative_url}}#certificates-verified-by-the-gateway).
 
 gateway_cert 
 : The client certificate in PEM format to connect to the master gateway. See [gateway certificate]({{'/master/install/' | relative_url}}#gateway-certificate) for creating this certificate.

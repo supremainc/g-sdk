@@ -10,13 +10,13 @@ G-SDK uses SSL/TLS X.509 certificates for secure communication. The certificates
 The following certificates are necessary for running a master gateway. 
 
 ca_cert
-: The root CA certificate in PEM format. You can create it using __-c__ command line option. Your applications also need this file to authenticate the master gateway.
+: The root CA certificate in PEM format. You can create it using __-c__ command line option. Your applications also need this file to authenticate the master gateway. [+ 1.10.0] In FIPS 140-3 mode the key of an imported root CA has to meet the rule of [Certificates verified by the gateway]({{'/gateway/fips/' | relative_url}}#certificates-verified-by-the-gateway).
 
 ca_key
 : The private key of the root CA in PEM format. It will be created with __ca_cert__.
 
 server_cert
-: The server certificate of the master gateway in PEM format. You can create it using __-c__ or __-cs__ command line option. Your application will authenticate this certificate with the __ca_cert__.
+: The server certificate of the master gateway in PEM format. You can create it using __-c__ or __-cs__ command line option. Your application will authenticate this certificate with the __ca_cert__. [+ 1.10.0] An imported certificate has to meet [the server certificate rule]({{'/gateway/fips/' | relative_url}}#server-certificate).
 
 server_key
 : The private key of the server certificate in PEM format. It will be created with __server_cert__.

@@ -26,7 +26,9 @@ master_gateway -la FF79C9-D1BDD4-4555B9-BF55F3-xxxxxx-xxxxxx
 
 ## Create certificates
 
-The master gateway uses TLS1.2 for secure communication. You need the following certificates to run the master gateway. 
+The master gateway uses TLS1.2 for secure communication. You need the following certificates to run the master gateway.
+
+[+ 1.10.0] The server certificate needs an RSA key of 2048 bits or more (or an ECDSA key) and a signature that uses neither SHA-1 nor MD5. With a certificate that does not meet this rule the gateway does not start. The same rule applies to a server certificate you import. See [Server certificate]({{'/gateway/fips/' | relative_url}}#server-certificate).
 
 ### Server certificate
 
@@ -98,6 +100,9 @@ You can specify several options using [the configuration file]({{'/master/config
 master-gateway
 ```
 
+[+ 1.10.0] The master gateway starts in [FIPS 140-3 mode]({{'/gateway/fips/' | relative_url}}). To run it in the normal mode, set the environment variable __GODEBUG__ to __fips140=off__ before starting it. In FIPS 140-3 mode the master gateway accepts client certificates only when every certificate of the chain, the root CA included, has an RSA key of 2048 bits or more or an ECDSA key on P-256, P-384 or P-521; the certificates created with the options below meet this. See [Certificates verified by the gateway]({{'/gateway/fips/' | relative_url}}#certificates-verified-by-the-gateway).
+{: .notice--warning}
+
 ### Command line options
 
 | Option | Description |
@@ -115,5 +120,5 @@ master-gateway
 | -lco   | create an offline activation request using a license key. As for offline activation, please contact us on [the Suprema website](https://www.supremainc.com/) |
 | -lao   | activate the license using an offline activation response file |
 | -lat   | activate a trial license | 
-| -v     | show the version of the gateway |
+| -v     | show the version of the gateway and [+ 1.10.0] its [FIPS 140-3 mode]({{'/gateway/fips/' | relative_url}}#checking-the-mode) |
 | -h     | show the command line options | 

@@ -141,7 +141,9 @@ quick:
       - title: "Configuration"
         url: /gateway/config/
       - title: "Certificate Management"
-        url: /gateway/certificate/        
+        url: /gateway/certificate/
+      - title: "FIPS 140-3 Mode"
+        url: /gateway/fips/
   - title: Master Gateway
     children:
       - title: "Installation"
@@ -150,6 +152,8 @@ quick:
         url: /master/config/
       - title: "Certificate Management"
         url: /master/certificate/
+      - title: "FIPS 140-3 Mode"
+        url: /gateway/fips/
   - title: Client
     url: /client/
 

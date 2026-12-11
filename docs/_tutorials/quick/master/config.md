@@ -27,7 +27,7 @@ As default, the configuration file resides in the same folder as the executable.
 | dir  | The folder in which the certificates reside. It can be either an absolute or a relative path |
 | ca_cert | The root CA certificate in PEM format |
 | ca_key | The private key of the root CA in PEM format | 
-| server_cert | The server certificate in PEM format |
+| server_cert | The server certificate in PEM format. __[+ V1.10.0]__ It has to meet [the server certificate rule]({{'/gateway/fips/' | relative_url}}#server-certificate) |
 | server_key | The private key of the server certificate in PEM format |
 
 ### RPC Server
