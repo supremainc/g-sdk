@@ -15,7 +15,7 @@ switch     the environment variable GODEBUG=fips140=off, read when the gateway s
 exception  device_gateway_386.exe (32-bit Windows) has no FIPS 140-3 mode and runs in the normal mode
 ```
 
-The statement is about the module the TLS sessions use. It is not a certification of G-SDK, of the gateways or of a system built with them.
+The statement is about the module the TLS sessions use. It is not a certification of G-SDK, of the gateways or of a system built with them. The communication of the master gateway with the license server (activation, deactivation and the license check) is done by the license library and is outside this statement.
 {: .notice--info}
 
 FIPS 140-3 mode is stricter than the normal mode in four points, described in [What differs](#what-differs). For most installations nothing changes. A device whose firmware uses an old TLS library cannot connect over SSL in FIPS 140-3 mode: check [Device compatibility](#device-compatibility) before upgrading an installation that uses SSL connections. Connections without SSL are not affected.
