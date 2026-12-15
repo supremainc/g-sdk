@@ -26,7 +26,7 @@ master_gateway -la FF79C9-D1BDD4-4555B9-BF55F3-xxxxxx-xxxxxx
 
 ## Create certificates
 
-The master gateway uses TLS1.2 for secure communication. You need the following certificates to run the master gateway.
+The master gateway uses TLS for secure communication (TLS 1.2 or TLS 1.3; see [tls.min_version]({{'/master/config/' | relative_url}}#tls)). You need the following certificates to run the master gateway.
 
 [+ 1.10.0] The server certificate needs an RSA key of 2048 bits or more (or an ECDSA key) and a signature that uses neither SHA-1 nor MD5. With a certificate that does not meet this rule the gateway does not start. The same rule applies to a server certificate you import. See [Server certificate]({{'/gateway/fips/' | relative_url}}#server-certificate).
 

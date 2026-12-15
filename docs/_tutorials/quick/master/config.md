@@ -66,6 +66,35 @@ The master gateway stores the tenant and gateway information on a database.
 | filename | The name of the [Bolt](https://github.com/boltdb/bolt) database file. |
 
 
+### TLS
+
+__[+ V1.10.0]__ The lowest TLS version the master gateway accepts on its gRPC port, from the client applications and from the device gateways.
+
+```json
+{
+  "tls": {
+    "min_version": "1.2"
+  }
+}
+```
+
+| Name | Description |
+| -----| ----------- |
+| min_version | The lowest TLS version: `"1.2"` (the default) or `"1.3"` |
+
+| min_version | TLS versions accepted | |
+| ----------- | --------------------- | --- |
+| `"1.2"` | TLS 1.2 ~ TLS 1.3 | The default, and what the earlier versions did. A session uses the highest version that both sides have |
+| `"1.3"` | TLS 1.3 | A peer that offers TLS 1.2 at most is refused |
+
+* The entry is the lower end of a range whose upper end is always TLS 1.3, the newest version of TLS. There is no entry for the upper end: the range TLS 1.2 ~ TLS 1.3 is `"1.2"`.
+* TLS 1.1 and earlier are never accepted, as in the earlier versions.
+* The value is read when the gateway starts and written to the log, for example `TLS minimum version: 1.2`. Restart the gateway after changing it.
+* Without the __tls__ section the value is `"1.2"`. With a value other than `"1.2"` and `"1.3"` the gateway does not start and logs `The configuration file is not accepted: tls.min_version is "1.1": it has to be "1.2" or "1.3"`.
+* A client application needs a gRPC runtime whose TLS library has TLS 1.3 to connect when the value is `"1.3"`; see [Client SDKs]({{'/gateway/fips/' | relative_url}}#client-sdks).
+* The device gateway has [the same setting]({{'/gateway/config/' | relative_url}}#tls) in its own configuration file, which covers its device SSL port, its gRPC port and its connection to the master gateway. A device gateway and a master gateway connect with each other whatever the two values are.
+* The setting is independent of [FIPS 140-3 mode]({{'/gateway/fips/' | relative_url}}): it works the same in both modes.
+
 ### Log
 
 As default, the master gateway writes only warning and error messages. You can set the debugging level and configure the log files.

@@ -10,7 +10,7 @@ title: "Device Gateway: Installation"
 
 ## Create or import certificates
 
-The device gateway uses TLS 1.2 for secure communication. When installing it for the first time, you have to create or import certificates for TLS. 
+The device gateway uses TLS for secure communication (TLS 1.2 or TLS 1.3; see [tls.min_version]({{'/gateway/config/' | relative_url}}#tls)). When installing it for the first time, you have to create or import certificates for TLS. 
 
 ### Create new self-signed certificates
 

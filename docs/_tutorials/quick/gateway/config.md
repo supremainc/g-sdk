@@ -131,6 +131,36 @@ If you want the device gateway to connect to a master gateway, you have to confi
 | ip | The address of the master gateway |
 | port | The port of the master gateway |
 
+### TLS
+
+__[+ V1.10.0]__ The lowest TLS version the gateway accepts. It is one setting for every TLS session of the gateway: the SSL port of the device server, the gRPC port, and the connection to the master gateway.
+
+```json
+{
+  "tls": {
+    "min_version": "1.2"
+  }
+}
+```
+
+| Name | Description |
+| -----| ----------- |
+| min_version | The lowest TLS version: `"1.2"` (the default) or `"1.3"` |
+
+| min_version | TLS versions accepted | |
+| ----------- | --------------------- | --- |
+| `"1.2"` | TLS 1.2 ~ TLS 1.3 | The default, and what the earlier versions did. A session uses the highest version that both sides have |
+| `"1.3"` | TLS 1.3 | A peer that offers TLS 1.2 at most is refused |
+
+* The entry is the lower end of a range whose upper end is always TLS 1.3, the newest version of TLS. There is no entry for the upper end: the range TLS 1.2 ~ TLS 1.3 is `"1.2"`.
+* TLS 1.1 and earlier are never accepted, as in the earlier versions.
+* The value is read when the gateway starts and written to the log, for example `TLS minimum version: 1.2`. Restart the gateway after changing it.
+* Without the __tls__ section the value is `"1.2"`. With a value other than `"1.2"` and `"1.3"` the gateway does not start and logs `The configuration file is not accepted: tls.min_version is "1.1": it has to be "1.2" or "1.3"`.
+* **Check the devices before setting `"1.3"`.** A device whose firmware has no TLS 1.3 no longer connects over SSL; see [With TLS 1.3 only]({{'/gateway/fips/' | relative_url}}#with-tls-13-only). Connections without SSL are not affected.
+* A client application needs a gRPC runtime whose TLS library has TLS 1.3; see [Client SDKs]({{'/gateway/fips/' | relative_url}}#client-sdks).
+* The master gateway has [the same setting]({{'/master/config/' | relative_url}}#tls) in its own configuration file. A device gateway and a master gateway connect with each other whatever the two values are.
+* The setting is independent of [FIPS 140-3 mode]({{'/gateway/fips/' | relative_url}}): it works the same in both modes.
+
 ### Log
 
 As default, the gateway writes only warning and error messages. You can set the debugging level and configure the log files.

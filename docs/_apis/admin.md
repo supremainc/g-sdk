@@ -38,6 +38,6 @@ message GetInfoResponse {
 
 The mode is fixed when the gateway starts, so there is no API that changes it. Refer to [FIPS 140-3 Mode]({{'/gateway/fips/' | relative_url}}) for how to start a gateway in the normal mode.
 
-A client connected to a master gateway gets the information of the master gateway. To read the mode of a device gateway, call __GetInfo__ on that device gateway.
+A client connected to a master gateway gets the information of the master gateway: the call is not passed on to a device gateway, and the request has no field that names one. To read the mode of a device gateway that is connected to a master gateway, open a connection to that device gateway itself, with its address, the port of __rpc_server__ in its configuration file (4000 by default) and its root CA certificate, and call __GetInfo__ on that connection. A device gateway keeps serving its own gRPC port while it is connected to a master gateway. See [Checking the mode]({{'/gateway/fips/' | relative_url}}#checking-the-mode).
 {: .notice--info}
 

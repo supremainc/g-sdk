@@ -388,6 +388,8 @@ The root certificate the device receives is the __ca_cert__ file of the gateway'
 
 [+ 1.10.0] The device gateway starts in [FIPS 140-3 mode]({{'/gateway/fips/' | relative_url}}), which asks more of a TLS session than the normal mode: a device whose firmware uses an old TLS library cannot connect over SSL to a gateway in this mode. Check [Device compatibility]({{'/gateway/fips/' | relative_url}}#device-compatibility) before enabling SSL on a device. For every SSL connection the log of the device gateway has a `TLS session` line with the negotiated TLS version, cipher suite and key exchange group; a device that is refused is logged with its address and the reason.
 
+[+ 1.10.0] The SSL port accepts TLS 1.2 and TLS 1.3 by default. To accept TLS 1.3 only, set [tls.min_version]({{'/gateway/config/' | relative_url}}#tls) of the configuration file of the device gateway to `"1.3"`: a device whose firmware has no TLS 1.3 then does not connect over SSL; see [With TLS 1.3 only]({{'/gateway/fips/' | relative_url}}#with-tls-13-only).
+
 ### EnableSSL
 
 Enable SSL on a device. After this, you have to set the __useSSL__ to true when using [Connect](#connect) or [AddAsyncConnection](#addasyncconnection).

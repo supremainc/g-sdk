@@ -38,13 +38,34 @@ FIPS 140-3 mode: on (Go Cryptographic Module v1.26.0)
 | FIPS 140-3 mode: off (Go Cryptographic Module v1.26.0 is built in; switched off with GODEBUG=fips140=off) | The gateway was started in the normal mode with the environment variable. |
 | FIPS 140-3 mode: off (not available in this build) | device_gateway_386.exe. |
 
-A client application reads the mode with [Admin.GetInfo]({{'/api/admin/' | relative_url}}#getinfo): __fipsMode__ tells whether the mode is on, and __fipsModuleVersion__ is the module built into the gateway. Each gateway answers for itself, so a client connected to a master gateway reads the mode of the master gateway.
+A client application reads the mode with [Admin.GetInfo]({{'/api/admin/' | relative_url}}#getinfo): __fipsMode__ tells whether the mode is on, and __fipsModuleVersion__ is the module built into the gateway. Each gateway answers for itself: the answer is the mode of the gateway the client is connected to.
+
+| The client is connected to | GetInfo returns the mode of |
+| -------------------------- | --------------------------- |
+| a device gateway | that device gateway |
+| a master gateway | the master gateway. The call is not passed on to a device gateway, and it has no parameter that names one |
+
+To read the mode of one device gateway that is connected to a master gateway, connect to that device gateway itself and call __GetInfo__ there. A device gateway keeps serving its own gRPC port while it is connected to a master gateway: use the address of the device gateway, the port of __rpc_server__ in [its configuration file]({{'/gateway/config/' | relative_url}}#rpc-server) (4000 by default) and the root CA certificate of the device gateway, the way a client connects to a device gateway that has no master gateway. If the client cannot reach that port, for example because the device gateway is at another site, read the mode on the computer of the device gateway with the __-v__ option or in its log.
 
 The module checks its own code every time the gateway starts. If the check fails, the gateway stops with an error. It does not fall back to the normal mode.
 
 ## Switching to the normal mode
 
-Set the environment variable __GODEBUG__ to __fips140=off__ for the gateway process, then start the gateway. The mode is fixed when the process starts: to change it, restart the gateway.
+The mode is set with the environment variable __GODEBUG__. A gateway that is started with __fips140=off__ in this variable runs in the normal mode. Without it the gateway runs in FIPS 140-3 mode. The device gateway and the master gateway are switched in the same way.
+
+__GODEBUG__ is an environment variable, not an option of the gateway. It is not written after the name of the executable like __-f__ or __-l__: it is put into the environment before the gateway is started. There are two ways to do that, and both work for the device gateway and for the master gateway on Windows, Linux and macOS.
+
+| Way | Which gateways run in the normal mode | Use it when |
+| --- | ------------------------------------- | ----------- |
+| [In the command line](#in-the-command-line) that starts the gateway (or in the script or the service definition) | the gateway started there | the gateways of the computer run in different modes, or for a test |
+| [As a system environment variable](#as-a-system-environment-variable) | every gateway started on the computer | the computer is used for the gateways and all of them run in the same mode |
+
+The mode belongs to the gateway, not to a device. An installation that has both devices that connect in FIPS 140-3 mode and devices that do not runs the device gateway in the normal mode.
+{: .notice--warning}
+
+### In the command line
+
+Set the variable in the window in which the gateway is started, then start the gateway.
 
 ```
 # Windows (Command Prompt)
@@ -55,22 +76,124 @@ device_gateway_x64.exe
 $env:GODEBUG = "fips140=off"
 .\device_gateway_x64.exe
 
-# Linux, macOS
+# Linux
 GODEBUG=fips140=off ./device_gateway_linux_x64
+
+# macOS
+GODEBUG=fips140=off ./device_gateway_macOS_arm64
 ```
 
-When the gateway runs as a service, set the variable for that service only rather than for the whole system.
+The master gateway is started in the same way:
 
-| Platform | Where |
-| -------- | ----- |
-| Linux (systemd) | `Environment=GODEBUG=fips140=off` in the `[Service]` section of the unit file |
-| Windows service | the multi-string value `Environment` under `HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\<service name>`, with the line `GODEBUG=fips140=off` |
-| macOS (launchd) | the `EnvironmentVariables` dictionary of the property list |
+```
+# Windows (Command Prompt)
+set GODEBUG=fips140=off
+master_gateway_x64.exe
 
-There is no entry for the mode in [the configuration file]({{'/gateway/config/' | relative_url}}): the mode is fixed before the gateway reads the file. If __GODEBUG__ already holds other settings, separate them with commas.
+# Windows (PowerShell)
+$env:GODEBUG = "fips140=off"
+.\master_gateway_x64.exe
 
-The mode belongs to the gateway, not to a device. An installation that has both devices that connect in FIPS 140-3 mode and devices that do not runs the gateway in the normal mode.
-{: .notice--warning}
+# Linux
+GODEBUG=fips140=off ./master_gateway_linux_x64
+
+# macOS
+GODEBUG=fips140=off ./master_gateway_macOS_arm64
+```
+
+* The options of the gateway follow the executable as usual, for example `GODEBUG=fips140=off ./device_gateway_linux_x64 -f /opt/gsdk/config.json`.
+* Windows: `set` and `$env:` apply to that window, that is to every program started from it afterwards, until the window is closed. Other windows and the rest of the computer are not changed. To take the variable out of the window again: `set GODEBUG=` (Command Prompt) or `Remove-Item Env:GODEBUG` (PowerShell).
+* Linux, macOS: written in front of the command on the same line, the variable applies to that one command. `export GODEBUG=fips140=off` on a line of its own applies to every program started from that shell afterwards; `unset GODEBUG` takes it out again.
+
+When the gateway is not started by hand, the variable goes where the gateway is started:
+
+| How the gateway is started | Where to set the variable |
+| -------------------------- | ------------------------- |
+| Batch file or shell script | in the script, on the line before the gateway is started (`set GODEBUG=fips140=off` or `export GODEBUG=fips140=off`) |
+| Linux service (systemd) | `Environment=GODEBUG=fips140=off` in the `[Service]` section of the unit file, then `systemctl daemon-reload` and restart the service |
+| Windows service | the multi-string value `Environment` under `HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\<service name>`, with the line `GODEBUG=fips140=off`, then restart the service |
+| macOS service (launchd) | the `EnvironmentVariables` dictionary of the property list, key `GODEBUG`, value `fips140=off`, then load the service again |
+| Container | the environment of the container, for example `docker run -e GODEBUG=fips140=off ...` |
+
+### As a system environment variable
+
+A system environment variable is given to the programs that are started on the computer afterwards, so the device gateway and the master gateway both receive it. A gateway that is already running keeps its mode until it is restarted.
+
+**Windows**
+
+1. Open _System Properties > Advanced > Environment Variables_. Under _System variables_ choose _New_ and enter the name `GODEBUG` and the value `fips140=off`. The same from a Command Prompt run as administrator: `setx /M GODEBUG fips140=off`.
+2. Open a new command line and start the gateway. A window that was open before the change still has the old environment.
+3. A gateway that runs as a Windows service receives the system variables that existed when Windows started: restart the computer.
+
+To remove it, delete the variable in the same dialog, or run `[Environment]::SetEnvironmentVariable("GODEBUG", $null, "Machine")` in a PowerShell run as administrator. `setx` cannot delete a variable.
+
+**Linux**
+
+Linux has no single setting that reaches both the gateways started from a terminal and the gateways started as a service. Use the one that matches how the gateway is started, or both.
+
+| The gateway is started | Where |
+| ---------------------- | ----- |
+| from a terminal or an SSH session | the line `GODEBUG=fips140=off` in `/etc/environment`. It is read when a user signs in: sign out and in again. To remove it, delete the line |
+| as a service (systemd) | `Environment=GODEBUG=fips140=off` in the unit file of each gateway, as in the table above. A service does not read `/etc/environment` |
+
+**macOS**
+
+| The gateway is started | Where |
+| ---------------------- | ----- |
+| from Terminal | the line `export GODEBUG=fips140=off` in `/etc/zprofile`. It is read by every new Terminal window: open a new one. To remove it, delete the line |
+| as a service (launchd) | the `EnvironmentVariables` dictionary of the property list of each gateway, as in the table above. A service does not read `/etc/zprofile` |
+
+* If __GODEBUG__ already exists with other settings, add `fips140=off` to its list instead of replacing the value; see [The GODEBUG variable](#the-godebug-variable).
+* Every Go program on the computer reads __GODEBUG__. For a program that has no FIPS 140-3 mode of its own, `fips140=off` changes nothing.
+* A variable set in the command line wins over the system variable for the gateway started there.
+
+### After the change
+
+Check the mode: [Checking the mode](#checking-the-mode). When the gateway runs as a service, the line in its log or the answer of __Admin.GetInfo__ is the one that counts, because __-v__ in a command line shows the mode of that command line.
+
+To go back to FIPS 140-3 mode, remove the `fips140=off` setting from where it was set and restart the gateway. Nothing else has to be undone: the certificates and the configuration file are the same in both modes.
+
+### The GODEBUG variable
+
+The gateways are written in Go, and __GODEBUG__ is the variable in which a Go program receives the settings of its runtime. The Go Cryptographic Module reads its mode from this variable and from nowhere else, so the gateways use it as it is: there is no option of the gateway and no entry of [the configuration file]({{'/gateway/config/' | relative_url}}) for the mode. The mode is fixed before the gateway reads its options or its configuration file.
+
+* The variable is a list of `name=value` settings separated by commas. The setting of the mode is `fips140`. If the variable already holds other settings, add it to the list: `GODEBUG=http2debug=1,fips140=off`.
+* The gateway reads the variable once, when it starts. To change the mode, change the variable and restart the gateway.
+* Write the value exactly as shown, in lower case.
+
+| GODEBUG | 64-bit gateways | device_gateway_386.exe |
+| ------- | --------------- | ---------------------- |
+| not set, or no `fips140` setting in it | FIPS 140-3 mode | normal mode |
+| `fips140=off` | normal mode | normal mode |
+| `fips140=on` | FIPS 140-3 mode, the same as not set | the gateway does not start |
+| any other value, such as `fips140=OFF` or `fips140=of` | the gateway does not start | the gateway does not start |
+
+A gateway that does not start because of the variable prints the reason and exits:
+
+```
+panic: fips140: unknown GODEBUG setting fips140=OFF
+```
+
+Use __off__ only. The Go runtime knows more values of this setting, for example for diagnosis; the gateways are not tested with them.
+
+### Device gateway and master gateway on the same computer
+
+The two gateways are two programs. Both have the module built in, both start in FIPS 140-3 mode, and both are switched to the normal mode in the same way. Each one looks at its own environment only, so the result depends on where the variable is set.
+
+| Where the variable is set | Device gateway | Master gateway |
+| ------------------------- | -------------- | -------------- |
+| nowhere | FIPS 140-3 mode | FIPS 140-3 mode |
+| as a system environment variable | normal mode | normal mode |
+| in one command line or script from which both are started | normal mode | normal mode |
+| for the device gateway and for the master gateway, each in its own command line, script or service | normal mode | normal mode |
+| for the device gateway only | normal mode | FIPS 140-3 mode |
+| for the master gateway only | FIPS 140-3 mode | normal mode |
+
+* To run both in the normal mode, the variable has to reach both gateways: the first three ways of setting it do that.
+* The two gateways do not have to run in the same mode. A device gateway and a master gateway connect to each other in every combination of modes.
+* The devices connect to the device gateway, so the device gateway is the one whose mode decides whether an old device connects: [Device compatibility](#device-compatibility).
+* Each gateway reports its own mode. A client application connected to the master gateway reads the mode of the master gateway with __Admin.GetInfo__, not the mode of the device gateways behind it. To read the mode of a device gateway, connect to its own gRPC port: [Checking the mode](#checking-the-mode).
+* A gateway in FIPS 140-3 mode keeps its rule for the certificates it verifies, whatever the mode of the other gateway is: [Certificates verified by the gateway](#certificates-verified-by-the-gateway).
 
 ## What differs
 
@@ -78,7 +201,7 @@ The TLS policy of the gateways is the same in both modes except for the rows in 
 
 | | Normal mode | FIPS 140-3 mode |
 | --- | --- | --- |
-| TLS version | TLS 1.2, TLS 1.3 | TLS 1.2, TLS 1.3 |
+| TLS version | TLS 1.2 and TLS 1.3, or TLS 1.3 only: [tls.min_version]({{'/gateway/config/' | relative_url}}#tls) of the configuration file | the same |
 | Cipher suites of the device SSL port, TLS 1.2 | ECDHE with AES-GCM | ECDHE with AES-GCM |
 | **Extended master secret, TLS 1.2** | used when the peer offers it | **required** |
 | **Cipher suites, TLS 1.3** | AES-128-GCM, AES-256-GCM, ChaCha20-Poly1305 | **AES-128-GCM, AES-256-GCM** |
@@ -188,9 +311,32 @@ Whether a device connects over SSL depends on the mode of the gateway and on the
 * A firmware version that is not listed for a model is not covered by this table.
 * The _Connects_ / _Does not connect_ cells and the ML-KEM column are derived from the TLS library of the firmware by the rule of the first table. The rule itself was measured with a TLS test client against the gateway: without the extended master secret a TLS 1.2 session is refused in FIPS 140-3 mode and accepted in the normal mode; TLS 1.2 with the extension and TLS 1.3 are accepted in both; a client with the defaults of OpenSSL 3.5 uses X25519MLKEM768 in both. The table is updated as the models are measured with the devices.
 
+### With TLS 1.3 only
+
+The lowest TLS version of a gateway is [tls.min_version]({{'/gateway/config/' | relative_url}}#tls) of its configuration file. With the default `"1.2"` the tables above apply. With `"1.3"` a device connects over SSL only when its firmware has TLS 1.3, in both modes:
+
+| TLS library of the firmware | tls.min_version "1.2" (default) | tls.min_version "1.3" |
+| --- | --- | --- |
+| OpenSSL 1.0.1, 1.0.2 | as in the first table | **Does not connect** |
+| OpenSSL 1.1.0 | Connects | **Does not connect** |
+| OpenSSL 1.1.1, 3.0, 3.5 | Connects | Connects |
+
+* In the table by model these are the rows whose _TLS version_ is TLS 1.2: BioStation A2, FaceStation 2, X-Station 2, and the earlier firmware versions of BioStation L2, BioEntry W2, CoreStation 40, BioEntry P2 and XPass 2.
+* A device that is refused appears in the log of the device gateway with its address and the reason:
+
+  ```
+  [ERRO] TLS handshake failed: tls: client offered only unsupported versions: [303 302 301]
+  [WARN] Device at 192.168.0.110:51324: The gateway accepts TLS 1.3 only (tls.min_version in its configuration file) and the TLS library of this device offers TLS 1.2 at most. ...
+  ```
+
+* The setting belongs to the gateway, not to a device: the TLS version is decided before the device says which device it is. Connections without SSL do not depend on it.
+* The cells are derived from the TLS library of the firmware. The rule itself was measured with a TLS test client against the gateway: with `"1.3"` a client that offers TLS 1.2 at most is refused on the device SSL port and on the gRPC port, and a TLS 1.3 client connects, in both modes.
+
 ## Client SDKs
 
 The client SDKs connect to the gRPC port of the gateways with the TLS library of their own language runtime. The mode of the gateway asks nothing new of them: every supported runtime offers TLS 1.2 or later with ECDHE, AES-GCM, the NIST curve P-256 and the extended master secret. The client SDKs themselves have no FIPS 140-3 mode setting; which cryptographic module a client application uses is a property of its runtime.
+
+When [tls.min_version]({{'/gateway/config/' | relative_url}}#tls) of a gateway is `"1.3"`, a client application needs a gRPC runtime whose TLS library has TLS 1.3. The Go, Python (grpcio) and Node.js (@grpc/grpc-js) runtimes were measured against such a gateway and connect; they use TLS 1.3 with the default `"1.2"` as well. A runtime that has TLS 1.2 at most is refused during the TLS handshake with the alert _protocol version_.
 
 ## Platforms
 
