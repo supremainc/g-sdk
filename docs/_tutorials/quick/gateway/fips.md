@@ -38,6 +38,8 @@ FIPS 140-3 mode: on (Go Cryptographic Module v1.26.0)
 | FIPS 140-3 mode: off (Go Cryptographic Module v1.26.0 is built in; switched off with GODEBUG=fips140=off) | The gateway was started in the normal mode with the environment variable. |
 | FIPS 140-3 mode: off (not available in this build) | device_gateway_386.exe. |
 
+A client application reads the mode with [Admin.GetInfo]({{'/api/admin/' | relative_url}}#getinfo): __fipsMode__ tells whether the mode is on, and __fipsModuleVersion__ is the module built into the gateway. Each gateway answers for itself, so a client connected to a master gateway reads the mode of the master gateway.
+
 The module checks its own code every time the gateway starts. If the check fails, the gateway stops with an error. It does not fall back to the normal mode.
 
 ## Switching to the normal mode

@@ -202,7 +202,7 @@ Manage UDP communication between the device gateway and the devices.
 Manage UDP communication between the master gateway and the devices through device gateways. 
 
 ### [Admin]({{ 'api/admin/' | relative_url }})
-Get the version of G-SDK.
+Get the version and the FIPS 140-3 mode of a gateway.
 
 ### [Err]({{ 'api/err/' | relative_url }}) 
 The error definition for [XXX_Multi commands](#xxx_multi-command). 
