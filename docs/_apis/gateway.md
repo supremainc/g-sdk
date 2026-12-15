@@ -18,6 +18,8 @@ message GatewayInfo {
   string gatewayID;
   repeated uint32 deviceIDs;
   bool isConnected;
+  bool fipsMode;
+  string fipsModuleVersion;
 }
 ```
 {: #GatewayInfo }
@@ -29,7 +31,22 @@ deviceIDs
 : The IDs of the devices managed by the device gateway.
 
 isConnected
-: True if the device gateway is connected to the master gateway. 
+: True if the device gateway is connected to the master gateway.
+
+fipsMode
+: [+ 1.10.0] True if the device gateway runs in [FIPS 140-3 mode]({{'/gateway/fips/' | relative_url}}). The device gateway reports its mode to the master gateway when it connects, and the mode does not change while the device gateway runs. Meaningful only when __isConnected__ is true.
+
+fipsModuleVersion
+: [+ 1.10.0] The validated cryptographic module that is built into the device gateway, for example `v1.26.0`. Meaningful only when __isConnected__ is true.
+
+| isConnected | fipsMode | fipsModuleVersion | Meaning |
+| ----------- | -------- | ----------------- | ------- |
+| true | true | v1.26.0 | The device gateway runs in FIPS 140-3 mode |
+| true | false | v1.26.0 | The device gateway has the module but was started in the normal mode |
+| true | false | (empty) | The device gateway has no FIPS 140-3 mode: `device_gateway_386.exe`, or a device gateway earlier than V1.10.0, which does not report a mode |
+| false | false | (empty) | The device gateway is not connected: its mode is not known |
+
+These two fields are about the device gateway. The mode of the master gateway itself is read with [Admin.GetInfo]({{'/api/admin/' | relative_url}}#getinfo).
 
 ### GetList
 

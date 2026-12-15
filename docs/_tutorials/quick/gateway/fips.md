@@ -21,6 +21,39 @@ The statement is about the module the TLS sessions use. It is not a certificatio
 FIPS 140-3 mode is stricter than the normal mode in four points, described in [What differs](#what-differs). For most installations nothing changes. A device whose firmware uses an old TLS library cannot connect over SSL in FIPS 140-3 mode: check [Device compatibility](#device-compatibility) before upgrading an installation that uses SSL connections. Connections without SSL are not affected.
 {: .notice--warning}
 
+## The cryptographic module
+
+FIPS 140-3 validates one cryptographic module at a time. There is no "FIPS version" that products share: every validated module has its own name, its own version and its own certificate number in the Cryptographic Module Validation Program (CMVP) of NIST. The certificate number is what identifies a module.
+
+```text
+module       Go Cryptographic Module
+version      v1.26.0
+certificate  CMVP #5581
+where        built into the gateway executable (device gateway and master gateway)
+```
+
+The gateways are written in Go and their TLS sessions run on the cryptographic code of Go. A gateway contains no OpenSSL, so the version of an OpenSSL FIPS provider does not apply to it.
+
+The version of the module is not the version of the Go toolchain the gateway is built with. The module is a frozen copy of the cryptographic code, which is what the certificate refers to: it keeps its version while the toolchain around it is updated.
+
+To check the answer to "which module, which version":
+
+- The list of validated modules of the CMVP shows the module name and version under certificate number 5581.
+- A running gateway reports the module it uses: see [Checking the mode](#checking-the-mode).
+
+### Device SDK and G-SDK
+
+Device SDK and G-SDK are built on different TLS libraries, so each uses the validated module of its own library. The two module versions are not comparable with each other. Both statements are of the same kind: the TLS sessions use a validated module, and neither SDK is itself a validated module.
+
+| | Device SDK (2.10.0 or later) | G-SDK (1.10.0 or later) |
+| --- | --- | --- |
+| TLS library | OpenSSL | Go standard library |
+| Validated module | OpenSSL FIPS provider 3.5.9 | Go Cryptographic Module v1.26.0 |
+| CMVP certificate | #5586 | #5581 |
+| Where the module is | a module file of the SDK package | built into the gateway executable |
+| Scope of the mode | one SDK context | one gateway process |
+| Switch to the normal mode | BS2_SetSSLFipsMode | the environment variable GODEBUG=fips140=off |
+
 ## Checking the mode
 
 The __-v__ option prints the mode under the version, and the gateway writes the same line to its log when it starts.
@@ -45,7 +78,22 @@ A client application reads the mode with [Admin.GetInfo]({{'/api/admin/' | relat
 | a device gateway | that device gateway |
 | a master gateway | the master gateway. The call is not passed on to a device gateway, and it has no parameter that names one |
 
-To read the mode of one device gateway that is connected to a master gateway, connect to that device gateway itself and call __GetInfo__ there. A device gateway keeps serving its own gRPC port while it is connected to a master gateway: use the address of the device gateway, the port of __rpc_server__ in [its configuration file]({{'/gateway/config/' | relative_url}}#rpc-server) (4000 by default) and the root CA certificate of the device gateway, the way a client connects to a device gateway that has no master gateway. If the client cannot reach that port, for example because the device gateway is at another site, read the mode on the computer of the device gateway with the __-v__ option or in its log.
+With a master gateway, the mode of the device gateways is read from the master gateway with [Gateway.Get]({{'/api/gateway/' | relative_url}}#get). Each device gateway reports its mode to the master gateway when it connects, and the [GatewayInfo]({{'/api/gateway/' | relative_url}}#GatewayInfo) of each device gateway of the tenant has it in __fipsMode__ and __fipsModuleVersion__:
+
+| isConnected | fipsMode | fipsModuleVersion | The device gateway |
+| ----------- | -------- | ----------------- | ------------------ |
+| true | true | v1.26.0 | runs in FIPS 140-3 mode |
+| true | false | v1.26.0 | has the module but was started in the normal mode |
+| true | false | (empty) | has no FIPS 140-3 mode: `device_gateway_386.exe`, or a device gateway earlier than V1.10.0 |
+| false | false | (empty) | is not connected: its mode is not known |
+
+The master gateway also writes the reported mode to its log when a device gateway connects:
+
+```
+[INFO] Gateway gateway1 of tenant1 is connected: FIPS 140-3 mode on (Go Cryptographic Module v1.26.0)
+```
+
+The mode of one device gateway can also be read from that device gateway itself, by connecting to it and calling __GetInfo__ there. A device gateway keeps serving its own gRPC port while it is connected to a master gateway: use the address of the device gateway, the port of __rpc_server__ in [its configuration file]({{'/gateway/config/' | relative_url}}#rpc-server) (4000 by default) and the root CA certificate of the device gateway, the way a client connects to a device gateway that has no master gateway. If the client cannot reach that port, for example because the device gateway is at another site, read the mode on the computer of the device gateway with the __-v__ option or in its log.
 
 The module checks its own code every time the gateway starts. If the check fails, the gateway stops with an error. It does not fall back to the normal mode.
 
@@ -192,7 +240,7 @@ The two gateways are two programs. Both have the module built in, both start in 
 * To run both in the normal mode, the variable has to reach both gateways: the first three ways of setting it do that.
 * The two gateways do not have to run in the same mode. A device gateway and a master gateway connect to each other in every combination of modes.
 * The devices connect to the device gateway, so the device gateway is the one whose mode decides whether an old device connects: [Device compatibility](#device-compatibility).
-* Each gateway reports its own mode. A client application connected to the master gateway reads the mode of the master gateway with __Admin.GetInfo__, not the mode of the device gateways behind it. To read the mode of a device gateway, connect to its own gRPC port: [Checking the mode](#checking-the-mode).
+* Each gateway reports its own mode. A client application connected to the master gateway reads the mode of the master gateway with __Admin.GetInfo__, and the mode of each device gateway of its tenant with __Gateway.Get__: [Checking the mode](#checking-the-mode).
 * A gateway in FIPS 140-3 mode keeps its rule for the certificates it verifies, whatever the mode of the other gateway is: [Certificates verified by the gateway](#certificates-verified-by-the-gateway).
 
 ## What differs
