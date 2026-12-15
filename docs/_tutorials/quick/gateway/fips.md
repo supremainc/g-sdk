@@ -323,6 +323,24 @@ Whether a device connects over SSL depends on the mode of the gateway and on the
 * _ML-KEM key exchange_ is the post-quantum key exchange of TLS 1.3: ML-KEM (FIPS 203) combined with X25519, the group X25519MLKEM768. The gateway and the device use it when both have it. There is no setting for it and it is the same in both modes. "No" is not a connection failure: with such a device the session uses the elliptic curve key exchange (ECDHE), in FIPS 140-3 mode over a NIST curve (P-256 or P-384) instead of X25519.
 * The log of the device gateway has one line per SSL connection with what was negotiated: `TLS session` with the fields __tls__, __cipher__ and __group__.
 
+### A device that no longer connects after EnableSSL
+
+[EnableSSL]({{'/api/connect/' | relative_url}}#enablessl) is sent over the connection the device has at that moment, which is usually a connection without SSL. It therefore succeeds on a device the mode refuses, too. The device then uses SSL only, the gateway refuses the TLS session, and [DisableSSL]({{'/api/connect/' | relative_url}}#disablessl) cannot be sent because there is no connection:
+
+```
+[ERRO] Cannot SSL handshake: tls: FIPS 140-3 requires the use of Extended Master Secret
+[WARN] Device at 192.168.0.110:51211: The gateway runs in FIPS 140-3 mode, which needs the extended master secret in a TLS 1.2 session, and the TLS library of this device does not offer it. ...
+```
+
+Check the tables of this section before enabling SSL on a device. To get a device back that is in this state:
+
+1. Start the device gateway in the normal mode: see [Switching to the normal mode](#switching-to-the-normal-mode).
+2. Connect to the device with __useSSL__ true. It connects, because the normal mode accepts its TLS session.
+3. Call [DisableSSL]({{'/api/connect/' | relative_url}}#disablessl), or keep the device on SSL and leave the gateway in the normal mode.
+4. If you disabled SSL, remove the environment variable and start the gateway again: it is back in FIPS 140-3 mode and the device connects without SSL.
+
+The same happens with [tls.min_version]({{'/gateway/config/' | relative_url}}#tls) `"1.3"` and a device without TLS 1.3. There the way back is `"1.2"` in the configuration file, in the place of step 1.
+
 ### By model
 
 | Model | Firmware version | TLS library of the firmware | FIPS provider of the firmware | TLS version | Normal mode | FIPS 140-3 mode | ML-KEM key exchange |

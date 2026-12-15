@@ -394,6 +394,9 @@ The root certificate the device receives is the __ca_cert__ file of the gateway'
 
 Enable SSL on a device. After this, you have to set the __useSSL__ to true when using [Connect](#connect) or [AddAsyncConnection](#addasyncconnection).
 
+[+ 1.10.0] __EnableSSL__ (and [EnableSSLMulti](#enablesslmulti)) succeeds on every connected device, also on a device that cannot connect over SSL to this gateway afterwards: a device whose TLS library the [FIPS 140-3 mode]({{'/gateway/fips/' | relative_url}}#device-compatibility) of the gateway refuses, or a device without TLS 1.3 when [tls.min_version]({{'/gateway/config/' | relative_url}}#tls) is `"1.3"`. Such a device is left with SSL enabled and out of reach of the gateway, and [DisableSSL](#disablessl) cannot be sent to it either, because it needs a connection. Check the model and the firmware version of the device first. To get such a device back, see [A device that no longer connects after EnableSSL]({{'/gateway/fips/' | relative_url}}#a-device-that-no-longer-connects-after-enablessl).
+{: .notice--warning}
+
 | Request |
 
 | Parameter | Type | Description |
