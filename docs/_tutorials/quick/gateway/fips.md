@@ -222,6 +222,12 @@ A gateway that does not start because of the variable prints the reason and exit
 panic: fips140: unknown GODEBUG setting fips140=OFF
 ```
 
+`device_gateway_386.exe` started with `fips140=on` prints the following:
+
+```
+panic: fips140: FIPS 140-3 mode is not supported on windows-386
+```
+
 Use __off__ only. The Go runtime knows more values of this setting, for example for diagnosis; the gateways are not tested with them.
 
 ### Device gateway and master gateway on the same computer
